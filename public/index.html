@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Card Clash · Multiplayer Duel</title>
+    <style>
+        /* Keep almost all your original CSS – just tweak colours for two players */
+        * { user-select: none; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #1e4b2e 0%, #0f3b1f 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Quicksand', system-ui, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        .playing-mat {
+            background: #2a6b3c;
+            background-image: radial-gradient(circle at 25% 40%, rgba(70,140,80,0.5) 2%, transparent 2.5%),
+                              radial-gradient(circle at 70% 85%, rgba(50,110,60,0.4) 1.8%, transparent 2%);
+            background-size: 40px 40px, 35px 35px;
+            border-radius: 70px;
+            box-shadow: 0 25px 35px rgba(0,0,0,0.5), inset 0 1px 4px rgba(255,255,200,0.6);
+            padding: 35px 25px 45px;
+            max-width: 1000px;
+            width: 100%;
+        }
+        .card-arena {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            margin: 20px 0 35px;
+        }
+        .player-zone {
+            text-align: center;
+            flex: 1;
+            min-width: 180px;
+        }
+        .role {
+            font-size: 1.7rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.5);
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 60px;
+            backdrop-filter: blur(4px);
+            color: #f9f3c1;
+            margin-bottom: 20px;
+        }
+        .card {
+            width: 200px;
+            height: 280px;
+            background: #fef7e0;
+            border-radius: 20px;
+            box-shadow: -8px 8px 15px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,200,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            margin: 0 auto;
+            border: 1px solid #e9d6a3;
+            position: relative;
+        }
+        .card-value {
+            font-size: 5.5rem;
+            font-weight: 900;
+            font-family: 'Courier New', monospace;
+            color: #2c2c2c;
+        }
+        .card.face-down .card-value {
+            font-size: 3.8rem;
+            color: #c9b67a;
+        }
+        .card.face-down {
+            background: repeating-linear-gradient(45deg, #2f5a3c, #2f5a3c 12px, #3d7048 12px, #3d7048 24px);
+            box-shadow: inset 0 0 0 3px #ebd494, 0 8px 18px black;
+        }
+        .card.face-down::after {
+            content: "🃟";
+            font-size: 3.5rem;
+            position: absolute;
+            bottom: 12px;
+            right: 18px;
+            opacity: 0.5;
+            color: #ffecb3;
+        }
+        .battle-panel {
+            text-align: center;
+            margin: 20px 0 10px;
+        }
+        .attack-btn {
+            background: linear-gradient(135deg, #ffcf7a, #f5a623);
+            border: none;
+            font-size: 2.2rem;
+            font-weight: bold;
+            padding: 14px 32px;
+            border-radius: 80px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #8b5a2b;
+            transition: 0.07s linear;
+            width: 260px;
+        }
+        .attack-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 #8b5a2b;
+        }
+        .attack-btn:disabled {
+            opacity: 0.65;
+            transform: translateY(0);
+            cursor: not-allowed;
+        }
+        .message-area {
+            background: #1e2f1cbb;
+            backdrop-filter: blur(12px);
+            border-radius: 60px;
+            padding: 12px 20px;
+            margin-top: 25px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            color: #fff3cf;
+            min-height: 85px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .vs-divider {
+            font-size: 2.5rem;
+            background: radial-gradient(circle, #f3cf7a, #c27e2e);
+            width: 70px;
+            height: 70px;
+            border-radius: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #262216;
+            box-shadow: 0 6px 0 #6b3f12;
+        }
+        #roomSetup {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        input, button {
+            padding: 8px 16px;
+            font-size: 1rem;
+            border-radius: 40px;
+            border: none;
+            margin: 5px;
+        }
+        @media (max-width: 650px) {
+            .card { width: 150px; height: 210px; }
+            .card-value { font-size: 3.8rem; }
+            .attack-btn { font-size: 1.5rem; width: 210px; }
+            .vs-divider { width: 50px; height: 50px; font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="playing-mat">
+    <div id="roomSetup">
+        <input type="text" id="roomIdInput" placeholder="Room code (e.g. 123)" />
+        <button id="joinBtn">Join / Create Room</button>
+    </div>
+    <div class="card-arena">
+        <div class="player-zone">
+            <div class="role" id="player1Role">🔴 PLAYER 1</div>
+            <div class="card face-down" id="player1Card">
+                <div class="card-value">?</div>
+            </div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="player-zone">
+            <div class="role" id="player2Role">🔵 PLAYER 2</div>
+            <div class="card face-down" id="player2Card">
+                <div class="card-value">?</div>
+            </div>
+        </div>
+    </div>
+    <div class="battle-panel">
+        <button class="attack-btn" id="attackBtn" disabled>⚡ ATTACK ⚡</button>
+    </div>
+    <div class="message-area" id="gameMessage">🎮 Enter a room code and join</div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();  // connect to same host
+    let mySide = null;    // "player1" or "player2"
+    let gameReady = false;
+    let battleActive = false;
+
+    // DOM elements
+    const player1CardDiv = document.getElementById('player1Card');
+    const player2CardDiv = document.getElementById('player2Card');
+    const player1Value = player1CardDiv.querySelector('.card-value');
+    const player2Value = player2CardDiv.querySelector('.card-value');
+    const attackBtn = document.getElementById('attackBtn');
+    const messageBox = document.getElementById('gameMessage');
+    const roomInput = document.getElementById('roomIdInput');
+    const joinBtn = document.getElementById('joinBtn');
+    const player1RoleSpan = document.getElementById('player1Role');
+    const player2RoleSpan = document.getElementById('player2Role');
+
+    // Helper: set card face-up/down
+    function setCardFaceUp(cardEl, valueSpan, num) {
+        cardEl.classList.remove('face-down');
+        valueSpan.textContent = num;
+    }
+    function setCardFaceDown(cardEl, valueSpan) {
+        cardEl.classList.add('face-down');
+        valueSpan.textContent = '?';
+    }
+    function resetCards() {
+        setCardFaceDown(player1CardDiv, player1Value);
+        setCardFaceDown(player2CardDiv, player2Value);
+    }
+
+    // Join room
+    joinBtn.onclick = () => {
+        let roomId = roomInput.value.trim();
+        if (!roomId) roomId = Math.floor(Math.random() * 10000).toString();
+        socket.emit('joinGame', roomId);
+        messageBox.innerHTML = `Joining room ${roomId}...`;
+        roomInput.disabled = true;
+        joinBtn.disabled = true;
+    };
+
+    // Socket events
+    socket.on('assignSide', (side) => {
+        mySide = side;
+        if (side === 'player1') {
+            player1RoleSpan.innerHTML = '🔴 YOU (PLAYER 1)';
+            player2RoleSpan.innerHTML = '🔵 PLAYER 2';
+        } else {
+            player1RoleSpan.innerHTML = '🔴 PLAYER 1';
+            player2RoleSpan.innerHTML = '🔵 YOU (PLAYER 2)';
+        }
+        messageBox.innerHTML = `You are ${side.toUpperCase()}. Waiting for opponent...`;
+    });
+
+    socket.on('waitingForPlayer', (msg) => {
+        messageBox.innerHTML = msg;
+    });
+
+    socket.on('gameReady', (data) => {
+        gameReady = true;
+        attackBtn.disabled = false;
+        resetCards();
+        messageBox.innerHTML = data.message + " You can ATTACK!";
+    });
+
+    socket.on('battleStart', () => {
+        battleActive = true;
+        attackBtn.disabled = true;
+        resetCards();
+        messageBox.innerHTML = "⚔️ Battle initiated! Flipping cards... ⚔️";
+    });
+
+    socket.on('revealCards', (cards) => {
+        // Always update both card displays (both players see same)
+        setCardFaceUp(player1CardDiv, player1Value, cards.player1);
+        setCardFaceUp(player2CardDiv, player2Value, cards.player2);
+    });
+
+    socket.on('tieOccurred', (data) => {
+        messageBox.innerHTML = data.message;
+        // cards already revealed from 'revealCards'
+    });
+
+    socket.on('battleResult', (result) => {
+        messageBox.innerHTML = result.message;
+        // Keep cards face-up with the numbers shown
+    });
+
+    socket.on('battleEnd', () => {
+        battleActive = false;
+        if (gameReady) attackBtn.disabled = false;
+        else attackBtn.disabled = true;
+    });
+
+    socket.on('opponentLeft', (msg) => {
+        gameReady = false;
+        battleActive = false;
+        attackBtn.disabled = true;
+        messageBox.innerHTML = msg;
+        resetCards();
+    });
+
+    socket.on('errorMsg', (err) => {
+        messageBox.innerHTML = `⚠️ ${err}`;
+    });
+
+    // Attack button click
+    attackBtn.onclick = () => {
+        if (!gameReady) {
+            messageBox.innerHTML = "Wait for both players to be ready!";
+            return;
+        }
+        if (battleActive) {
+            messageBox.innerHTML = "Battle already in progress!";
+            return;
+        }
+        socket.emit('attack');
+        attackBtn.disabled = true;
+        messageBox.innerHTML = "⚡ ATTACK sent! Waiting for result... ⚡";
+    };
+</script>
+</body>
+</html>
